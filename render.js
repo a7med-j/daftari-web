@@ -2132,7 +2132,14 @@ export function runScreen(root, project, screen, store, opts) {
           addedRows.push(await store.append(record));
           addedRecords.push(record);
         }
+        // Dates set to stay or move on a month: from the last record added (as PreviewScreen).
+        const nextDates = screen.components.filter(d => d.type === "DATE_PICKER" && ["keep", "nextMonth"].includes(prop(d, "afterAdd"))).map(d => {
+          const col = binds.find(([b]) => b === d)?.[1];
+          const last = String((col != null ? addedRecords.at(-1)[col] : values[d.id]) ?? "");
+          return [d, prop(d, "afterAdd") === "keep" || !last.trim() ? last : addPeriods(last, prop(d, "dateFormat"), 1) ?? last];
+        });
         clearForm();
+        for (const [d, v] of nextDates) if (v.trim()) setValue(d, v);
         // A mistake (say, too many months) can be taken back at once.
         offerUndo(times > 1 ? t(`تمت إضافة ${times} سجلات ✓`, `${times} records added ✓`)
           : t(`تمت إضافة الصف رقم ${addedRows[0]} ✓`, `Row ${addedRows[0]} added ✓`) + (assigned.length ? " — " + assigned.join("، ") : ""),
